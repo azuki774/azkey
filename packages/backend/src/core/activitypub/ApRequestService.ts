@@ -13,7 +13,7 @@ import type { Config } from '@/config.js';
 import type { MiUser } from '@/models/User.js';
 import { UserKeypairService } from '@/core/UserKeypairService.js';
 import { UtilityService } from '@/core/UtilityService.js';
-import { HttpRequestService } from '@/core/HttpRequestService.js';
+import { discardResponseBody, HttpRequestService } from '@/core/HttpRequestService.js';
 import { LoggerService } from '@/core/LoggerService.js';
 import { bindThis } from '@/decorators.js';
 import type Logger from '@/logger.js';
@@ -214,6 +214,7 @@ export class ApRequestService {
 			if (res.status >= 300 && res.status < 400) {
 				const location = res.headers.get('location');
 				if (location != null) {
+					discardResponseBody(res);
 					if (redirectCount >= MAX_REDIRECTS) {
 						throw new Error('too many redirects');
 					}
@@ -226,9 +227,11 @@ export class ApRequestService {
 			}
 
 			if (!res.ok) {
+				discardResponseBody(res);
 				throw new StatusError(`${res.status} ${res.statusText}`, res.status, res.statusText);
 			}
 
+			discardResponseBody(res);
 			return;
 		}
 	}
@@ -274,6 +277,7 @@ export class ApRequestService {
 			if (res.status >= 300 && res.status < 400) {
 				const location = res.headers.get('location');
 				if (location != null) {
+					discardResponseBody(res);
 					if (redirectCount >= MAX_REDIRECTS) {
 						throw new Error('too many redirects');
 					}
@@ -283,6 +287,7 @@ export class ApRequestService {
 			}
 
 			if (!res.ok) {
+				discardResponseBody(res);
 				throw new StatusError(`${res.status} ${res.statusText}`, res.status, res.statusText);
 			}
 
@@ -315,7 +320,12 @@ export class ApRequestService {
 		}
 		//#endregion
 
-		validateContentTypeSetAsActivityPub(res);
+		try {
+			validateContentTypeSetAsActivityPub(res);
+		} catch (error) {
+			discardResponseBody(res);
+			throw error;
+		}
 		const finalUrl = res.url; // redirects may have been involved
 		const activity = await res.json() as IObject;
 
