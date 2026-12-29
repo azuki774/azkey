@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { test } from './fixtures.js';
+import { test, expect } from './fixtures.js';
 import {
 	// const
 	ADMIN_SETUP_PASSWORD, BASE_URL,
@@ -209,6 +209,65 @@ test.describe('After user setup', () => {
 		await page.getByTestId('post-form-text').waitFor({ state: 'visible' });
 		await page.keyboard.press('Escape');
 		await page.getByTestId('post-form-text').waitFor({ state: 'hidden' });
+	});
+
+	test('open note form with visibility hotkeys', async ({ page }) => {
+		const textarea = page.getByTestId('post-form-text');
+
+		await page.getByTestId('open-post-form').waitFor({ state: 'visible' });
+
+		await page.keyboard.press('KeyH');
+		await expect(textarea).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Home' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(textarea).toHaveCount(0);
+
+		await page.keyboard.press('KeyP');
+		await expect(textarea).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Followers' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(textarea).toHaveCount(0);
+
+		await page.keyboard.press('KeyN');
+		await expect(textarea).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Public' })).toBeVisible();
+	});
+
+	test('visibility hotkey overrides draft visibility while restoring draft text', async ({ page }) => {
+		const draftText = 'Draft text for visibility override';
+		const textarea = page.getByTestId('post-form-text');
+
+		await page.getByTestId('open-post-form').waitFor({ state: 'visible' });
+		await page.keyboard.press('KeyN');
+		await expect(textarea).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Public' })).toBeVisible();
+		await textarea.pressSequentially(draftText);
+		await expect(textarea).toHaveValue(draftText);
+		await expect.poll(() => page.evaluate((text) => {
+			const drafts = JSON.parse(localStorage.getItem('drafts') ?? '{}') as Record<string, { data?: { text?: string } }>;
+			return Object.values(drafts).some(draft => draft.data?.text === text);
+		}, draftText)).toBe(true);
+
+		await page.keyboard.press('Escape');
+		await expect(textarea).toHaveCount(0);
+
+		await page.keyboard.press('KeyP');
+		await expect(textarea).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Followers' })).toBeVisible();
+		await expect(textarea).toHaveValue(draftText);
+	});
+
+	test('visibility hotkeys do not trigger while typing in post form textarea', async ({ page }) => {
+		const textarea = page.getByTestId('post-form-text');
+
+		await page.getByTestId('open-post-form').waitFor({ state: 'visible' });
+		await page.keyboard.press('KeyN');
+		await expect(textarea).toBeVisible();
+		await textarea.pressSequentially('hp');
+
+		await expect(textarea).toHaveValue('hp');
+		await expect(textarea).toHaveCount(1);
+		await expect(page.getByRole('button', { name: 'Public' })).toBeVisible();
 	});
 });
 

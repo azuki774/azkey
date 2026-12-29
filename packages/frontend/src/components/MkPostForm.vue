@@ -1424,7 +1424,9 @@ onMounted(() => {
 				text.value = draft.data.text;
 				useCw.value = draft.data.useCw;
 				cw.value = draft.data.cw;
-				visibility.value = draft.data.visibility;
+				if (props.initialVisibility == null) {
+					visibility.value = draft.data.visibility;
+				}
 				localOnly.value = draft.data.localOnly;
 				files.value = (draft.data.files || []).filter(draftFile => draftFile);
 				if (draft.data.poll) {
