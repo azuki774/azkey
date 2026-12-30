@@ -368,9 +368,17 @@ export async function mainBoot() {
 	let safemodeRequestTimer: number | null = null;
 	let isDarkModeConfirmShowing = false;
 	const keymap = {
-		'p|n': () => {
+		'n': () => {
 			if ($i == null) return;
 			post();
+		},
+		'h': () => {
+			if ($i == null) return;
+			post({ initialVisibility: 'home' });
+		},
+		'p': () => {
+			if ($i == null) return;
+			post({ initialVisibility: 'followers' });
 		},
 		'd': async () => {
 			const value = !store.s.darkMode;
